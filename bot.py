@@ -161,7 +161,7 @@ async def handle_redirect(request: web.Request):
     raw_lang = request.headers.get("Accept-Language", "")
     lang_code = raw_lang.split(",")[0].strip() if raw_lang else "-"
 
-        country = city = isp = ""
+    country = city = isp = ""
     net_type = "Неизвестно"
     try:
         async with request.app["session"].get(
