@@ -163,7 +163,8 @@ async def handle_redirect(request: web.Request):
     lang_code = raw_lang.split(",")[0].strip() if raw_lang else "-"
 
     # Геолокация, провайдер и тип сети (4G / Wi-Fi / VPN)
-        country = city = isp = ""
+    country = city = isp = ""
+
     net_type = "Неизвестно"
     try:
         api_url = "https://ipwho.is" + ip
