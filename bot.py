@@ -164,20 +164,22 @@ async def handle_redirect(request: web.Request):
     country = city = isp = ""
     net_type = "Неизвестно"
     try:
-        async with request.app["session"].get(
-            f"https://ipinfo.io{ip}/json",
-            headers={"Accept": "application/json", "User-Agent": "curl/8.0.0"}
-        ) as resp:
+        geo_url = "/".join(["http:/", "ip-api.com", "json", ip]) + "?fields=status,country,city,isp,mobile,proxy&lang=ru"
+        async with request.app["session"].get(geo_url) as resp:
             data = await resp.json()
-            country = data.get("country", "")
-            city = data.get("city", "")
-            isp = data.get("org", "")
-            if any(k in isp.lower() for k in ("kyivstar", "vodafone", "lifecell")):
-                net_type = "Мобильный интернет (4G)"
-            elif isp:
-                net_type = "Wi-Fi / Проводной"
+            if data.get("status") == "success":
+                country = data.get("country", "")
+                city = data.get("city", "")
+                isp = data.get("isp", "")
+                if data.get("proxy"):
+                    net_type = "VPN / Прокси"
+                elif data.get("mobile"):
+                    net_type = "Мобильный интернет (4G)"
+                else:
+                    net_type = "Wi-Fi / Проводной"
     except Exception as e:
         print("GeoIP error:", e)
+
 
 
     await log_click(code, ip, user_agent, referer, country, city)
