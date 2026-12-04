@@ -108,6 +108,7 @@ async def handle_link(message: Message):
 
 async def handle_redirect(request: web.Request):
     from datetime import timezone, timedelta
+    from urllib.parse import urljoin
 
     code = request.match_info.get("code")
     original = await get_original_url(code)
@@ -124,12 +125,11 @@ async def handle_redirect(request: web.Request):
     ip_version = "IPv6" if ":" in ip else "IPv4"
     user_agent = request.headers.get("User-Agent", "unknown")
     referer = request.headers.get("Referer", "прямой переход")
+
     ua = user_agent.lower()
     if "telegrambot" in ua or "twitterbot" in ua:
         raise web.HTTPFound(original)
 
-
-   
     if "iphone" in ua:
         os_name = "iPhone (iOS)"
     elif "ipad" in ua:
@@ -158,16 +158,13 @@ async def handle_redirect(request: web.Request):
 
     device_info = f"{os_name} • {browser}"
 
-    # Определение языка системы из заголовка браузера
     raw_lang = request.headers.get("Accept-Language", "")
     lang_code = raw_lang.split(",")[0].strip() if raw_lang else "-"
 
-    # Геолокация, провайдер и тип сети (4G / Wi-Fi / VPN)
     country = city = isp = ""
-
     net_type = "Неизвестно"
     try:
-        api_url = "https://ipwho.is" + ip
+        api_url = urljoin("https://ipwho.is", ip)
         async with request.app["session"].get(api_url, timeout=5) as resp:
             data = await resp.json()
             if data.get("success"):
@@ -185,17 +182,14 @@ async def handle_redirect(request: web.Request):
     except Exception as e:
         print("GeoIP error:", e)
 
-
     await log_click(code, ip, user_agent, referer, country, city)
 
-  
     kyiv_time = datetime.now(timezone(timedelta(hours=2))).strftime("%d.%m.%Y %H:%M:%S")
 
-    
     info = (
         f"🔔 <b>Переход по ссылке · {code}</b>\n\n"
         f"<blockquote>"
-        f"🌐 <b>IP:</b> <code>{ip}</code>\n"
+        f"🌐 <b>IP ({ip_version}):</b> <code>{ip}</code>\n"
         f"📍 <b>Локация:</b> {city or '-'}, {country or '-'}\n"
         f"🏢 <b>Провайдер:</b> {isp or '-'}\n"
         f"📡 <b>Сеть:</b> {net_type}\n"
@@ -212,6 +206,7 @@ async def handle_redirect(request: web.Request):
         print("Не удалось отправить уведомление:", e)
 
     raise web.HTTPFound(original)
+
 
 
 
