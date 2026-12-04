@@ -161,26 +161,24 @@ async def handle_redirect(request: web.Request):
     raw_lang = request.headers.get("Accept-Language", "")
     lang_code = raw_lang.split(",")[0].strip() if raw_lang else "-"
 
-    country = city = isp = ""
+        country = city = isp = ""
     net_type = "Неизвестно"
     try:
-        api_url = urljoin("https://ipwho.is", ip)
-        async with request.app["session"].get(api_url, timeout=5) as resp:
+        async with request.app["session"].get(
+            f"https://ipinfo.io{ip}/json",
+            headers={"Accept": "application/json", "User-Agent": "curl/8.0.0"}
+        ) as resp:
             data = await resp.json()
-            if data.get("success"):
-                country = data.get("country", "")
-                city = data.get("city", "")
-                conn = data.get("connection", {})
-                isp = conn.get("isp") or conn.get("org") or ""
-                sec = data.get("security", {})
-                if sec.get("vpn") or sec.get("proxy") or sec.get("tor"):
-                    net_type = "VPN / Прокси"
-                elif "kyivstar" in isp.lower() or "vodafone" in isp.lower() or "lifecell" in isp.lower():
-                    net_type = "Мобильный интернет (4G)"
-                else:
-                    net_type = "Wi-Fi / Проводной"
+            country = data.get("country", "")
+            city = data.get("city", "")
+            isp = data.get("org", "")
+            if any(k in isp.lower() for k in ("kyivstar", "vodafone", "lifecell")):
+                net_type = "Мобильный интернет (4G)"
+            elif isp:
+                net_type = "Wi-Fi / Проводной"
     except Exception as e:
         print("GeoIP error:", e)
+
 
     await log_click(code, ip, user_agent, referer, country, city)
 
